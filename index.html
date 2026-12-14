@@ -225,23 +225,23 @@ h1,h2,h3,h4,p{margin:0}
 .player-frame{position:relative;width:100%;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000;border:1px solid var(--line-2)}
 .player-frame iframe{position:absolute;inset:0;width:100%!important;height:100%!important;border:0;pointer-events:none}
 .p-shield{position:absolute;inset:0;z-index:2;background:transparent;cursor:pointer}
-.p-glass{position:absolute;left:0;right:0;bottom:0;z-index:4;padding:4px 8px 5px;
+.p-glass{position:absolute;left:0;right:0;bottom:0;z-index:4;padding:3px 7px 4px;
   background:linear-gradient(to top,rgba(12,9,26,.9),rgba(12,9,26,.58));
   -webkit-backdrop-filter:blur(14px) saturate(1.35);backdrop-filter:blur(14px) saturate(1.35);
   border-top:1px solid rgba(255,255,255,.16);transition:opacity .28s ease,transform .28s ease}
 .p-glass.hidden{opacity:0;transform:translateY(8px);pointer-events:none}
 .seek-row{display:flex;align-items:center;gap:8px}
 .seek{-webkit-appearance:none;appearance:none;flex:1;height:3px;border-radius:99px;background:rgba(255,255,255,.42);outline:none;margin:0}
-.seek::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.45)}
-.seek::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:#fff}
-.tm{font:600 10.5px/1 var(--sans);color:#fff;font-variant-numeric:tabular-nums;min-width:30px;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.55)}
-.pbtns{display:flex;align-items:center;gap:6px;margin-top:4px}
-.pbtn{flex:0 0 auto;width:32px;height:32px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
-.pbtn.txt{font:600 10.5px/1 var(--sans)}
-.pbtn.main{width:38px;height:38px;background:var(--accent);border-color:transparent;color:#fff}
-.pbtn svg{width:16px;height:16px}
-.pbtn.main svg{width:18px;height:18px}
-.pspeed{margin-left:auto;height:28px;border-radius:9px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);color:#fff;font:600 11px/1 var(--sans);padding:0 4px}
+.seek::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.45)}
+.seek::-moz-range-thumb{width:10px;height:10px;border:0;border-radius:50%;background:#fff}
+.tm{font:600 9.5px/1 var(--sans);color:#fff;font-variant-numeric:tabular-nums;min-width:30px;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.55)}
+.pbtns{display:flex;align-items:center;gap:5px;margin-top:3px}
+.pbtn{flex:0 0 auto;width:26px;height:26px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
+.pbtn.txt{font:600 9.5px/1 var(--sans)}
+.pbtn.main{width:30px;height:30px;background:var(--accent);border-color:transparent;color:#fff}
+.pbtn svg{width:13px;height:13px}
+.pbtn.main svg{width:15px;height:15px}
+.pspeed{margin-left:auto;height:24px;border-radius:7px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);color:#fff;font:600 9.5px/1 var(--sans);padding:0 2px}
 .pspeed option{color:#2A2340}
 .p-end{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:rgba(20,15,40,.95);color:#fff;text-align:center;padding:14px}
 .p-end.hide{display:none}
@@ -253,7 +253,8 @@ h1,h2,h3,h4,p{margin:0}
 .p-head{display:flex;align-items:flex-start;gap:8px;margin-bottom:10px}
 .p-head .p-title{font-family:var(--serif);font-size:17px;font-weight:600;color:var(--purple);line-height:1.2}
 .p-head .p-sub{font:500 11px/1 var(--sans);color:var(--muted);margin-top:4px}
-.p-nav{display:flex;gap:8px;margin-top:10px}
+.p-nav{display:flex;gap:8px;margin-top:8px;justify-content:center}
+.p-nav .btn{flex:0 0 auto;width:auto;padding:6px 18px;font-size:11.5px;min-height:0}
 .player-box{width:100%}
 .player-box:fullscreen{position:relative;display:block;background:#000;width:100vw;height:100vh}
 .player-box:fullscreen .player-frame{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:100%;max-width:calc(100vh * 16 / 9);aspect-ratio:16/9;border-radius:0;border:0}
@@ -426,33 +427,10 @@ const api = {
     const { error } = await sb.from('grades').update({ title:g.title, subtitle:g.subtitle }).eq('id', g.id);
     if (error) throw error; await api.load();
   },
-  async saveLesson(l) {
-    const cur = state.lessons.find(x => x.id === l.id);
-    const row = Object.assign({}, cur || {}, l);
-    if (cur) {
-      const { error } = await sb.from('lessons').update({ title:row.title, note:row.note }).eq('id', row.id);
-      if (error) throw error; await api.load(); return row;
-    }
-    const { data, error } = await sb.from('lessons')
-      .insert({ grade_id:row.grade_id, title:row.title, note:row.note, position:row.position }).select().single();
-    if (error) throw error; await api.load(); return data;
-  },
-  async deleteLesson(id) {
-    /* videos reference the lesson; clear them first so the foreign key never blocks the delete */
-    const kids = state.videos.filter(v => v.lesson_id === id);
-    for (const v of kids) {
-      const { error } = await sb.from('videos').delete().eq('id', v.id);
-      if (error) throw error;
-    }
-    const { error } = await sb.from('lessons').delete().eq('id', id);
-    if (error) throw error;
-    await api.load();
-    if (state.lessons.some(l => l.id === id)) throw new Error('الحصة لسه موجودة');
-  },
   async saveVideo(v) {
     const cur = state.videos.find(x => x.id === v.id);
     const row = Object.assign({}, cur || {}, v);
-    const patch = { grade_ids:row.grade_ids, lesson_id:row.lesson_id ?? null };
+    const patch = { grade_ids:row.grade_ids };
     if (v.youtube_id) { patch.youtube_id = v.youtube_id; if (v.title) patch.title = v.title; }
     const q = cur ? sb.from('videos').update(patch).eq('id', row.id)
                   : sb.from('videos').insert(row);
@@ -612,7 +590,7 @@ function startTick() {
   }, 250);
 }
 function syncPlayIcon() {
-  const b = document.querySelector('[data-act="yt-toggle"]');
+  const b = document.getElementById('yt-toggle');
   if (!b || !ytPlayer || !ytPlayer.getPlayerState) return;
   let st = -1; try { st = ytPlayer.getPlayerState(); } catch(e){}
   b.innerHTML = st === 1 ? svg('pause') : svg('play');
@@ -655,7 +633,7 @@ function openPlayer(video, list) {
         '<div class="p-shield" data-act="yt-toggle" aria-hidden="true"></div>' +
         '<div class="p-end hide" id="yt-end"><div>' +
           '<div class="t">خلص الفيديو</div>' +
-          '<div class="s">' + (hasNext ? 'فيه اللي بعده' : 'آخر فيديو في الحصة') + '</div>' +
+          '<div class="s">' + (hasNext ? 'فيه اللي بعده' : 'آخر فيديو') + '</div>' +
           '<div class="row-flex">' +
             '<button class="btn ghost sm" data-act="yt-replay">من الأول</button>' +
             (hasNext ? '<button class="btn primary sm" data-act="next-video">التالي</button>' : '') +
@@ -667,7 +645,7 @@ function openPlayer(video, list) {
             '<span class="tm" id="yt-dur">0:00</span></div>' +
           '<div class="pbtns">' +
             '<button class="pbtn txt" data-act="yt-back10" aria-label="Back 10 seconds">−10</button>' +
-            '<button class="pbtn main" data-act="yt-toggle" aria-label="Play">' + svg('play') + '</button>' +
+            '<button class="pbtn main" id="yt-toggle" data-act="yt-toggle" aria-label="Play">' + svg('play') + '</button>' +
             '<button class="pbtn txt" data-act="yt-fwd10" aria-label="Forward 10 seconds">+10</button>' +
             '<select class="pspeed" id="yt-speed" aria-label="Speed">' +
               [0.5,0.75,1,1.25,1.5,2].map(r => '<option value="' + r + '"' + (r === 1 ? ' selected' : '') + '>' + (r === 1 ? '1×' : r + '×') + '</option>').join('') +
@@ -707,8 +685,7 @@ async function render() {
   }
   if (!r.path.startsWith('/app')) { location.replace('#/app'); return; }
   const sub = r.path.split('/')[2] || '';
-  if (sub === 'lesson') root.innerHTML = viewLesson(decodeURIComponent(r.path.split('/')[3] || ''));
-  else if (sub === 'videos') root.innerHTML = viewVideos();
+  if (sub === 'videos') root.innerHTML = viewVideos();
   else if (sub === 'me') root.innerHTML = viewMe();
   else root.innerHTML = viewStudentHome();
 }
@@ -758,16 +735,12 @@ function viewNoConfig() {
 
 /* ---- student ---- */
 const myGrade = () => state.grades.find(g => g.id === state.profile?.grade_id) || null;
-const myLessons = () => { const g = myGrade(); return sortPos(state.lessons.filter(l => !g || l.grade_id === g.id)); };
 const myVideos = () => { const g = myGrade(); return sortPos(state.videos.filter(v => !g || (v.grade_ids || []).includes(g.id))); };
-const lessonVideos = id => myVideos().filter(v => v.lesson_id === id);
 
 function vidCard(v) {
-  const lesson = state.lessons.find(l => l.id === v.lesson_id);
   return '<button class="vid" data-act="play" data-id="' + esc(v.id) + '">' +
     '<div class="thumb"><img loading="lazy" src="' + thumbOf(v.youtube_id) + '" alt=""><div class="play"><span>' + svg('play') + '</span></div></div>' +
     '<div class="meta"><div class="t" dir="auto">' + esc(v.title) + '</div>' +
-    (lesson ? '<div class="s" dir="auto">' + esc(lesson.title) + '</div>' : '') + '</div>' +
     (state.seen.has(v.id) ? '<span class="seen">Seen</span>' : '') +
   '</button>';
 }
@@ -775,7 +748,7 @@ function viewStudentHome() {
   const g = myGrade();
   if (!g) return topbar() + '<div class="wrap pad pad-b"><div class="empty">No grade</div></div>';
   document.body.dataset.grade = g.accent || 'g1';
-  const vids = myVideos(), lessons = myLessons();
+  const vids = myVideos();
   const watched = vids.filter(v => state.seen.has(v.id)).length;
   const pct = vids.length ? Math.round(watched / vids.length * 100) : 0;
   const next = vids.find(v => !state.seen.has(v.id));
@@ -793,43 +766,15 @@ function viewStudentHome() {
       '</div>' +
     '</div>' +
     (next ? '<div class="sect"><div class="sect-head"><h2>Continue</h2></div>' + vidCard(next) + '</div>' : '') +
-    '<div class="sect"><div class="sect-head"><h2>Lessons</h2><span class="link">' + lessons.length + '</span></div>' +
-      (lessons.length ? '<div class="list">' + lessons.map((l, i) => {
-        const n = lessonVideos(l.id).length;
-        return '<button class="item" data-act="open-lesson" data-id="' + esc(l.id) + '">' +
-          '<span class="idx">' + String(i + 1).padStart(2, '0') + '</span>' +
-          '<span class="body"><span class="t" dir="auto">' + esc(l.title) + '</span>' +
-          (l.note ? '<span class="s" dir="auto">' + esc(l.note) + '</span>' : '') + '<span class="s">' + n + (n === 1 ? ' video' : ' videos') + '</span>' + '</span>' +
-          '<span class="chev">' + svg('chev') + '</span></button>';
-      }).join('') + '</div>' : '<div class="empty">No lessons</div>') +
-    '</div>' +
     '<div class="sect"><div class="sect-head"><h2>Videos</h2><a class="link" href="#/app/videos">All</a></div>' +
       '<div class="vid-grid">' + vids.slice(0, 4).map(vidCard).join('') + '</div></div>' +
   '</div>' + navBar('/app', 'student');
 }
-function viewLesson(id) {
-  const l = state.lessons.find(x => x.id === id);
-  const g = myGrade(); if (g) document.body.dataset.grade = g.accent || 'g1';
-  if (!l) return topbar({ back:true }) + '<div class="wrap pad pad-b"><div class="empty">Not found</div></div>';
-  const vids = lessonVideos(l.id);
-  return topbar({ back:true }) + '<div class="wrap pad pad-b">' +
-    '<h1 style="font-family:var(--serif);font-size:26px;font-weight:600;color:var(--purple);line-height:1.2" dir="auto">' + esc(l.title) + '</h1>' +
-    (l.note ? '<div class="card-sub" style="margin-top:4px" dir="auto">' + esc(l.note) + '</div>' : '') +
-    '<div class="sect"><div class="vid-grid">' + (vids.length ? vids.map(vidCard).join('') : '<div class="empty">No videos</div>') + '</div></div>' +
-  '</div>';
-}
 function viewVideos() {
   const g = myGrade(); if (g) document.body.dataset.grade = g.accent || 'g1';
   const all = myVideos();
-  const active = parseRoute().q.get('lesson') || 'all';
-  const shown = active === 'all' ? all : all.filter(v => v.lesson_id === active);
-  const lessons = myLessons();
   return topbar() + '<div class="wrap pad pad-b">' +
-    '<div class="sect" style="margin-top:4px"><div class="tabs">' +
-      '<button class="tab' + (active === 'all' ? ' active' : '') + '" data-act="filter" data-id="all">All</button>' +
-      lessons.map(l => '<button class="tab' + (active === l.id ? ' active' : '') + '" data-act="filter" data-id="' + esc(l.id) + '" dir="auto">' + esc(l.title) + '</button>').join('') +
-    '</div></div>' +
-    '<div class="sect"><div class="vid-grid">' + (shown.length ? shown.map(vidCard).join('') : '<div class="empty">No videos</div>') + '</div></div>' +
+    '<div class="sect" style="margin-top:4px"><div class="vid-grid">' + (all.length ? all.map(vidCard).join('') : '<div class="empty">No videos</div>') + '</div></div>' +
   '</div>' + navBar('/app/videos', 'student');
 }
 function viewMe() {
@@ -862,7 +807,6 @@ function viewOwner(tab) {
   const head = topbar({ chip:'<span class="pill purple">المدرس</span>', noAvatar:true });
   let body = '';
   if (tab === 'grades') body = ownerGrades();
-  else if (tab === 'lessons') body = ownerLessons();
   else if (tab === 'videos') body = ownerVideos();
   else if (tab === 'students') body = ownerStudents();
   else if (tab === 'me') body = ownerSettings();
@@ -873,7 +817,6 @@ function ownerOverview() {
   /* each number is counted from its own table */
   const nStudents = state.students.length;                       // public.students
   const nVideos   = state.videos.length;                         // public.videos
-  const nLessons  = state.lessons.length;                        // public.lessons
   const nGrades   = state.grades.length;                         // public.grades
   const rows = state.grades.map(g => {
     const n = state.students.filter(s => s.grade_id === g.id).length;                       // students in this grade
@@ -889,7 +832,6 @@ function ownerOverview() {
     '<div class="sect" style="margin-top:4px"><div class="kpis">' +
       '<div class="kpi"><b>' + nStudents + '</b><span dir="rtl">طالب</span></div>' +
       '<div class="kpi"><b>' + nVideos + '</b><span dir="rtl">فيديو</span></div>' +
-      '<div class="kpi"><b>' + nLessons + '</b><span dir="rtl">حصة</span></div>' +
       '<div class="kpi"><b>' + nGrades + '</b><span dir="rtl">صف</span></div>' +
     '</div></div>' +
     '<div class="sect"><div class="sect-head"><h2>الصفوف</h2><a class="link" href="#/owner/grades">فتح</a></div>' +
@@ -897,7 +839,7 @@ function ownerOverview() {
     '</div><div>' +
     '<div class="sect"><div class="sect-head"><h2>إضافة</h2></div>' +
       '<div class="row-flex"><a class="btn ghost sm grow" href="#/owner/students">' + svg('users') + 'طالب</a>' +
-      '<a class="btn ghost sm grow" href="#/owner/lessons">' + svg('stack') + 'حصة</a></div></div>' +
+      '<a class="btn ghost sm grow" href="#/owner/videos">' + svg('film') + 'فيديو</a></div></div>' +
     '</div></div>';
 }
 function ownerGrades() {
@@ -910,24 +852,6 @@ function ownerGrades() {
       '<div class="field"><label>السطر اللي تحته</label><input class="input" name="subtitle" dir="auto" value="' + esc(g.subtitle || '') + '"></div>' +
       '<button class="btn primary sm" type="submit">حفظ</button>' +
     '</form>').join('') + '</div></div>';
-}
-function ownerLessons() {
-  const sel = state._gradeSel || (state.grades[0] || {}).id;
-  const list = sortPos(state.lessons.filter(l => l.grade_id === sel));
-  return '<div class="sect" style="margin-top:4px"><div class="tabs">' + state.grades.map(g =>
-      '<button class="tab' + (sel === g.id ? ' active' : '') + '" data-act="grade-sel" data-id="' + esc(g.id) + '" dir="auto">' + esc(g.title) + '</button>').join('') + '</div></div>' +
-    '<div class="sect"><form class="card stack" data-form="lesson" data-grade="' + esc(sel) + '">' +
-      '<div class="field"><label>عنوان الحصة</label><input class="input" name="title" dir="auto" required></div>' +
-      '<div class="field"><label>لينك الفيديو</label><input class="input" name="url" dir="ltr" placeholder="youtube.com/watch?v=…" required></div>' +
-      '<div class="field"><label>ملاحظة (اختياري)</label><input class="input" name="note" dir="auto"></div>' +
-      '<button class="btn primary sm" type="submit">' + svg('plus') + 'إضافة الحصة</button></form></div>' +
-    '<div class="sect"><div class="list">' + (list.length ? list.map((l, i) => '<div class="item">' +
-      '<span class="idx">' + String(i + 1).padStart(2, '0') + '</span>' +
-      '<span class="body"><span class="t" dir="auto">' + esc(l.title) + '</span>' +
-      '<span class="s">' + (function(){const c = state.videos.filter(v => v.lesson_id === l.id).length; return c ? c + ' فيديو' : 'مفيش فيديو'})() + '</span></span>' +
-      '<button class="icon-btn" data-act="edit-lesson" data-id="' + esc(l.id) + '" aria-label="تعديل">' + svg('pencil') + '</button>' +
-      '<button class="icon-btn" data-act="del-lesson" data-id="' + esc(l.id) + '" aria-label="حذف">' + svg('trash') + '</button>' +
-    '</div>').join('') : '<div class="empty">مفيش حصص في الصف ده</div>') + '</div></div>';
 }
 function ownerVideos() {
   const gsel = state._vidGrade || 'all';
@@ -943,7 +867,6 @@ function ownerVideos() {
       state.grades.map(g => '<button class="tab' + (gsel === g.id ? ' active' : '') + '" data-act="vid-filter" data-id="' + esc(g.id) + '" dir="auto">' + esc(g.title) + '</button>').join('') +
     '</div></div>' +
     '<div class="sect"><div class="stack">' + (list.length ? list.map(v => {
-      const les = state.lessons.filter(l => (v.grade_ids||[]).includes(l.grade_id));
       return '<div class="card tight">' +
         '<div class="row-flex" style="align-items:flex-start">' +
           '<div class="thumb" style="width:88px"><img loading="lazy" src="' + thumbOf(v.youtube_id) + '" alt=""></div>' +
@@ -954,10 +877,6 @@ function ownerVideos() {
           '</div>' +
           '<button class="icon-btn" data-act="del-video" data-id="' + esc(v.id) + '" aria-label="حذف">' + svg('trash') + '</button>' +
         '</div>' +
-        (les.length ? '<select class="select" data-act="vlesson" data-id="' + esc(v.id) + '" style="margin-top:10px;padding:8px 11px;font-size:12px">' +
-          '<option value="">— بدون حصة —</option>' +
-          les.map(l => '<option value="' + esc(l.id) + '"' + (v.lesson_id === l.id ? ' selected' : '') + ' dir="auto">' + esc(l.title) + '</option>').join('') +
-          '</select>' : '') +
       '</div>';
     }).join('') : '<div class="empty">مفيش فيديوهات لسه</div>') + '</div></div>';
 }
@@ -1063,7 +982,6 @@ document.addEventListener('click', async e => {
     if (i >= 0 && i < playerList.length) openPlayer(playerList[i], playerList);
     return;
   }
-  if (act === 'open-lesson') { go('/app/lesson/' + encodeURIComponent(t.dataset.id)); return; }
   if (act === 'yt-toggle') {
     const g = document.querySelector('.p-glass');
     if (g && g.classList.contains('hidden')) { glassSchedule(); return; }
@@ -1098,8 +1016,6 @@ document.addEventListener('click', async e => {
     } else if (box.webkitRequestFullscreen) box.webkitRequestFullscreen();
     return;
   }
-  if (act === 'filter') { go('/app/videos?lesson=' + t.dataset.id); return; }
-  if (act === 'grade-sel') { state._gradeSel = t.dataset.id; render(); return; }
   if (act === 'vid-filter') { state._vidGrade = t.dataset.id; render(); return; }
   if (act === 'pick-grade') {
     const on = t.getAttribute('aria-pressed') === 'true';
@@ -1130,15 +1046,6 @@ document.addEventListener('click', async e => {
   if (act === 'del-video') {
     if (!confirm('تحذف الفيديو ده؟')) return;
     try { await api.deleteVideo(t.dataset.id); toast('تم الحذف'); render(); } catch (err) { toast(err.message, true); }
-    return;
-  }
-  if (act === 'del-lesson') {
-    const l = state.lessons.find(x => x.id === t.dataset.id);
-    const kids = state.videos.filter(v => v.lesson_id === t.dataset.id).length;
-    if (!confirm('تحذف الحصة «' + ((l && l.title) || '') + '»' + (kids ? ' ومعاها ' + kids + ' فيديو؟' : '؟'))) return;
-    busyBtn(t, true);
-    try { await api.deleteLesson(t.dataset.id); toast('تم الحذف'); render(); }
-    catch (err) { busyBtn(t, false); toast(err.message || 'مش قادر أحذف الحصة', true); }
     return;
   }
   if (act === 'edit-grade') {
@@ -1227,34 +1134,6 @@ document.addEventListener('click', async e => {
     try { await api.deleteStudent(t.dataset.id); toast('تم الحذف'); render(); } catch (err) { toast(err.message, true); }
     return;
   }
-  if (act === 'edit-lesson') {
-    const l = state.lessons.find(x => x.id === t.dataset.id); if (!l) return;
-    const lv = state.videos.find(x => x.lesson_id === l.id);
-    openModal('<div class="card-title">تعديل الحصة</div>' +
-      '<div class="field" style="margin-top:12px"><label>عنوان الحصة</label><input class="input" id="le-t" dir="auto" value="' + esc(l.title) + '"></div>' +
-      '<div class="field" style="margin-top:10px"><label>لينك الفيديو</label><input class="input" id="le-u" dir="ltr" value="' + esc(lv ? 'https://www.youtube.com/watch?v=' + lv.youtube_id : '') + '"></div>' +
-      '<div class="field" style="margin-top:10px"><label>ملاحظة (اختياري)</label><input class="input" id="le-n" dir="auto" value="' + esc(l.note || '') + '"></div>' +
-      '<div class="row-flex" style="margin-top:16px"><button class="btn ghost grow" data-act="close-modal">إلغاء</button>' +
-      '<button class="btn primary grow" data-act="save-lesson" data-id="' + esc(l.id) + '">حفظ</button></div>');
-    return;
-  }
-  if (act === 'save-lesson') {
-    const l = state.lessons.find(x => x.id === t.dataset.id); if (!l) return;
-    const title = ($('#le-t').value || '').trim(), note = ($('#le-n').value || '').trim(), url = ($('#le-u').value || '').trim();
-    const yt = ytId(url);
-    if (!title) { toast('العنوان مطلوب', true); return; }
-    if (!yt) { toast('لينك يوتيوب مش صحيح', true); return; }
-    busyBtn(t, true);
-    try {
-      await api.saveLesson({ id:l.id, title, note });
-      const lv = state.videos.find(x => x.lesson_id === l.id);
-      const vtitle = (await ytTitle(yt)) || title;
-      if (lv) await api.saveVideo({ id:lv.id, youtube_id:yt, title:vtitle });
-      else await api.addVideos([{ youtube_id:yt, title:vtitle, grade_ids:[l.grade_id], lesson_id:l.id, position:state.videos.length + 1 }]);
-      closeModal(); toast('تم الحفظ'); render();
-    } catch (err) { busyBtn(t, false); toast(err.message, true); }
-    return;
-  }
 });
 
 document.addEventListener('change', async e => {
@@ -1264,10 +1143,6 @@ document.addEventListener('change', async e => {
     if (ytPlayer && ytPlayer.setPlaybackRate) { try { ytPlayer.setPlaybackRate(Number(e.target.value)); } catch(err){} }
     return;
   }
-  const t = e.target.closest('[data-act="vlesson"]');
-  if (!t) return;
-  try { await api.saveVideo({ id:t.dataset.id, lesson_id:t.value || null }); toast('Saved'); render(); }
-  catch (err) { toast(err.message, true); }
 });
 
 document.addEventListener('input', e => {
@@ -1308,18 +1183,6 @@ document.addEventListener('submit', async e => {
       busyBtn(btn, true);
       await api.saveGrade({ id:form.dataset.id, title:val('title'), subtitle:val('subtitle') });
       toast('تم الحفظ'); render(); busyBtn(btn, false); return;
-    }
-    if (kind === 'lesson') {
-      const grade = form.dataset.grade;
-      const yt = ytId(val('url'));
-      if (!val('title')) throw new Error('العنوان مطلوب');
-      if (!yt) throw new Error('لينك يوتيوب مش صحيح');
-      busyBtn(btn, true);
-      const count = state.lessons.filter(l => l.grade_id === grade).length;
-      const les = await api.saveLesson({ grade_id:grade, title:val('title'), note:val('note'), position:count + 1 });
-      const vtitle = (await ytTitle(yt)) || val('title');
-      await api.addVideos([{ youtube_id:yt, title:vtitle, grade_ids:[grade], lesson_id:les.id, position:state.videos.length + 1 }]);
-      toast('تمت الإضافة'); render(); busyBtn(btn, false); return;
     }
     if (kind === 'video') {
       const id = ytId(val('url'));
