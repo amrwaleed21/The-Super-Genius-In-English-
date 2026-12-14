@@ -33,6 +33,7 @@
   --g2:#8C7ECB; --g2d:#3B2E6E;
   --g3:#7EA8D8; --g3d:#2C5B85;
   --accent:#7FC8A9; --accent-d:#2F6B52;
+  --primary:#3B2E6E;
   --serif:'Cormorant Garamond',Georgia,'Times New Roman',serif;
   --sans:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
   --ar:'Amiri','Cormorant Garamond',serif;
@@ -40,13 +41,18 @@
   --shadow:0 1px 2px rgba(42,35,64,.04),0 12px 28px -22px rgba(42,35,64,.35);
   --safe-b:env(safe-area-inset-bottom,0px);
 }
-[data-grade="g1"]{--accent:var(--g1);--accent-d:var(--g1d)}
-[data-grade="g2"]{--accent:var(--g2);--accent-d:var(--g2d)}
-[data-grade="g3"]{--accent:var(--g3);--accent-d:var(--g3d)}
+[data-grade="g1"]{--accent:var(--g1);--accent-d:var(--g1d);--primary:var(--g1d)}
+[data-grade="g2"]{--accent:var(--g2);--accent-d:var(--g2d);--primary:#5B49A8}
+[data-grade="g3"]{--accent:var(--g3);--accent-d:var(--g3d);--primary:var(--g3d)}
 
 *,*::before,*::after{box-sizing:border-box}
 html,body{height:100%}
-body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);
+body{margin:0;color:var(--ink);font-family:var(--sans);background-color:var(--paper);
+  background-image:
+    radial-gradient(58% 42% at 6% -6%,rgba(127,200,169,.34),transparent 72%),
+    radial-gradient(52% 40% at 96% -2%,rgba(140,126,203,.30),transparent 72%),
+    radial-gradient(70% 46% at 50% 106%,rgba(126,168,216,.30),transparent 74%);
+  background-attachment:fixed;background-repeat:no-repeat;
   -webkit-font-smoothing:antialiased;overflow-x:hidden;font-size:15px;line-height:1.45}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
@@ -128,8 +134,8 @@ h1,h2,h3,h4,p{margin:0}
   color:var(--purple);transition:background .18s,border-color .18s,transform .12s;white-space:nowrap}
 .btn:hover{background:#F4F2EC}
 .btn:active{transform:scale(.99)}
-.btn.primary{background:var(--purple);border-color:var(--purple);color:#fff}
-.btn.primary:hover{background:#322661}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn.primary:hover{filter:brightness(1.08)}
 .btn.accent{background:var(--accent);border-color:var(--accent);color:#17251F}
 .btn.ghost{background:transparent}
 .btn.danger{color:#8C2F2F;border-color:#E4C9C9;background:#FCF6F6}
@@ -158,7 +164,7 @@ h1,h2,h3,h4,p{margin:0}
 .tabs::-webkit-scrollbar{display:none}
 .tab{flex:none;padding:9px 1px;font-size:12.5px;font-weight:500;letter-spacing:.01em;color:var(--muted);
   border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
-.tab.active{color:var(--purple);border-bottom-color:var(--purple)}
+.tab.active{color:var(--primary);border-bottom-color:var(--primary)}
 
 /* ---------- lists ---------- */
 .list{display:flex;flex-direction:column;gap:0;border:1px solid var(--line);border-radius:var(--r);background:var(--card);overflow:hidden;box-shadow:var(--shadow)}
@@ -206,8 +212,8 @@ h1,h2,h3,h4,p{margin:0}
 .nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:11px 0 10px;color:var(--grey);
   font-size:9.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
 .nav-item svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.nav-item.on{color:var(--purple)}
-.nav-item.on svg{stroke:var(--purple)}
+.nav-item.on{color:var(--primary)}
+.nav-item.on svg{stroke:var(--primary)}
 
 /* ---------- modal ---------- */
 .modal{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(42,35,64,.42)}
@@ -297,6 +303,14 @@ const code6 = () => { const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s=''; for(
 const ytId = u => { const m = String(u||'').match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([A-Za-z0-9_-]{11})/); return m ? m[1] : (String(u||'').trim().length===11 ? String(u).trim() : null); };
 const listId = u => { const m = String(u||'').match(/[?&]list=([A-Za-z0-9_-]+)/); return m ? m[1] : null; };
 const thumbOf = id => 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg';
+const egPhone = v => {
+  let d = String(v || '').replace(/[^0-9]/g, '');
+  if (d.startsWith('00')) d = d.slice(2);
+  if (d.startsWith('0')) d = d.slice(1);
+  if (d.startsWith('20')) d = d.slice(2);
+  return /^1[0125][0-9]{8}$/.test(d) ? '+20' + d : null;
+};
+const fmtPhone = p => p ? '0' + String(p).replace(/^\+20/, '') : '';
 const sortPos = a => a.slice().sort((x,y)=> (x.position??0)-(y.position??0));
 
 const state = { session:null, profile:null, role:null, config:null, grades:[], lessons:[], videos:[], students:[],
@@ -337,7 +351,9 @@ const api = {
     const id = identifier.trim();
     const email = id.includes('@') ? id : studentEmail(id);
     const { data, error } = await sb.auth.signInWithPassword({ email, password });
-    if (error) throw new Error('Wrong email/code or password');
+    if (error) throw new Error(/confirm/i.test(error.message || '')
+      ? 'Email not confirmed. Confirm it in Supabase → Authentication → Users.'
+      : 'Wrong email/code or password');
     await api.adopt(data.session);
     if (state.role === 'student' && !state.profile?.grade_id) throw new Error('This account is not set up. Check the email in the owners table and that this student exists.');
   },
@@ -398,36 +414,33 @@ const api = {
     const { error } = await sb.from('videos').delete().eq('id', id);
     if (error) throw error; await api.load();
   },
-  async createStudent(name, gradeId, code, password) {
-    const c = code.trim().toUpperCase();
-    const { data: row, error } = await sb.from('students').insert({ name, grade_id:gradeId, code:c }).select().maybeSingle();
-    if (error) throw new Error(error.code === '23505' ? 'This code is already used' : error.message);
-    const tmp = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-      auth: { persistSession:false, autoRefreshToken:false, detectSessionInUrl:false, storageKey:'sg-create' }
+  async createStudent(name, gradeId, code, password, phone, guardian) {
+    const { error } = await sb.rpc('create_student', {
+      p_name: name, p_grade: gradeId, p_code: code, p_password: password,
+      p_phone: phone, p_guardian_phone: guardian || null
     });
-    const { data, error: e2 } = await tmp.auth.signUp({ email: studentEmail(c), password });
-    if (e2) { await sb.from('students').delete().eq('id', row.id); throw new Error(e2.message); }
-    if (!data.session) { await sb.from('students').delete().eq('id', row.id); throw new Error('Confirm email is ON in Supabase. Turn it off, then create the account again.'); }
-    await tmp.auth.signOut();
-    await api.load();
-    return { code:c, password };
-  },
-  async resetPassword(id, code, newPassword) {
-    const { error } = await sb.rpc('reset_student_login', { sid: id });
     if (error) throw new Error(error.message);
-    const tmp = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-      auth: { persistSession:false, autoRefreshToken:false, detectSessionInUrl:false, storageKey:'sg-reset' }
-    });
-    const { data, error: e2 } = await tmp.auth.signUp({ email: studentEmail(code), password: newPassword });
-    if (e2) throw new Error(e2.message);
-    if (!data.session) throw new Error('Confirm email is ON in Supabase. Turn it off, then reset again.');
-    await tmp.auth.signOut();
     await api.load();
-    return newPassword;
+    return { code: code.trim().toUpperCase(), password };
+  },
+  async updateStudent(id, name, gradeId, code, password, phone, guardian) {
+    const { error } = await sb.rpc('update_student', {
+      p_id: id, p_name: name, p_grade: gradeId, p_code: code,
+      p_password: (password && password.length) ? password : null,
+      p_phone: phone, p_guardian_phone: guardian || null
+    });
+    if (error) throw new Error(error.message);
+    await api.load();
+  },
+  async credentials(id) {
+    const { data, error } = await sb.rpc('student_credentials', { p_id: id });
+    if (error) throw new Error(error.message);
+    return (data && data[0]) || { code:'', password:'' };
   },
   async deleteStudent(id) {
-    const { error } = await sb.from('students').delete().eq('id', id);
-    if (error) throw error; await api.load();
+    const { error } = await sb.rpc('delete_student', { p_id: id });
+    if (error) throw new Error(error.message);
+    await api.load();
   },
   async setStudentActive(id, active) {
     const { error } = await sb.from('students').update({ active }).eq('id', id);
@@ -453,6 +466,8 @@ const ICON = {
   link:'<path d="M10 13.5a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.3 1.3"/><path d="M14 10.5a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.3-1.3"/>',
   x:'<path d="M6 6l12 12M18 6 6 18"/>',
   key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M17 4l3 3M14 7l3 3"/>',
+  pencil:'<path d="M4 20h4l10-10a2.5 2.5 0 0 0-3.5-3.5L4.5 16.5Z"/><path d="M13.5 6.5 17.5 10.5"/>',
+  share:'<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M12 16V4"/><path d="M8 8l4-4 4 4"/>',
   gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9 2 2 0 1 1-2.8 2.8 1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2 2 2 0 1 1-2.8-2.8A1.7 1.7 0 0 0 3 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.2-2.9 2 2 0 1 1 2.8-2.8A1.7 1.7 0 0 0 10 4a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.2 2 2 0 1 1 2.8 2.8A1.7 1.7 0 0 0 21 11a2 2 0 1 1 0 4 1.7 1.7 0 0 0-1.6 1z"/>'
 };
 const svg = k => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + (ICON[k]||'') + '</svg>';
@@ -462,6 +477,12 @@ const WAVE = (a, b, c) => '<div class="band"><svg viewBox="0 0 800 200" preserve
   '<path fill="' + a + '" d="M0 0h800v86c-96 34-160-8-252-4-96 4-150 44-246 34C186 108 96 84 0 96Z"/>' +
   '<path fill="' + b + '" opacity=".85" d="M0 96c96-12 186 12 302 20 96 8 150-30 246-34 92-4 156 38 252 4v58c-120 26-210-6-320-4-118 2-176 34-300 22C120 156 60 140 0 148Z"/>' +
   '<path fill="none" stroke="' + c + '" stroke-width="1.6" d="M0 158c120 6 190-24 300-40 118-17 190 6 300-6 78-9 140-26 200-40"/>' +
+  '</svg></div>';
+const WAVE3 = '<div class="band"><svg viewBox="0 0 800 220" preserveAspectRatio="none" aria-hidden="true">' +
+  '<path fill="#7FC8A9" d="M0 0h800v70c-90 26-150-10-240-6-92 4-140 34-232 26C232 84 110 62 0 74Z"/>' +
+  '<path fill="#8C7ECB" d="M0 74c110-12 232 10 328 16 92 8 140-22 232-26 90-4 150 32 240 6v56c-110 24-190-4-292-2-108 2-160 30-274 20C140 136 70 118 0 124Z"/>' +
+  '<path fill="#7EA8D8" d="M0 124c70 6 140 24 234 30 114 10 166-18 274-20 102-2 182 26 292 2v42c-140 22-230-6-350-4-124 2-186 26-320 16C60 182 30 172 0 168Z"/>' +
+  '<path fill="none" stroke="#3B2E6E" stroke-width="1.6" d="M0 178c120 6 190-24 300-40 118-17 190 6 300-6 78-9 140-26 200-40"/>' +
   '</svg></div>';
 const BOOK = '<svg class="book-motif" viewBox="0 0 340 96" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">' +
   '<path d="M170 92V34"/><path d="M170 34C132 22 96 18 8 26"/><path d="M170 46C130 34 92 30 8 40"/><path d="M170 58C128 48 90 46 8 56"/>' +
@@ -484,7 +505,7 @@ function topbar(opts) {
 }
 function navBar(active, role) {
   const items = role === 'owner'
-    ? [['/owner','grid','Home'],['/owner/videos','film','Videos'],['/owner/students','users','Students'],['/owner/me','gear','Settings']]
+    ? [['/owner','grid','الرئيسية'],['/owner/videos','film','الفيديوهات'],['/owner/students','users','الطلبة'],['/owner/me','gear','الإعدادات']]
     : [['/app','home','Home'],['/app/videos','film','Videos'],['/app/me','user','Me']];
   return '<div class="nav"><div class="nav-in">' + items.map(([href, ic, label]) => {
     const on = active === href || (active.startsWith(href) && href !== '/app' && href !== '/owner');
@@ -561,7 +582,7 @@ function coverTitle() {
 }
 function viewSignIn() {
   return '<div style="display:flex;flex-direction:column;min-height:100dvh">' +
-    WAVE('var(--purple)', 'var(--grey)', 'var(--purple)') +
+    WAVE3 +
     coverTitle() +
     '<div class="wrap" style="padding:0 20px;flex:1">' +
       '<form class="card stack" data-form="login" style="margin-top:8px">' +
@@ -578,7 +599,7 @@ function viewSignIn() {
 }
 function viewNoConfig() {
   return '<div style="display:flex;flex-direction:column;min-height:100dvh">' +
-    WAVE('var(--purple)', 'var(--grey)', 'var(--purple)') +
+    WAVE3 +
     coverTitle() +
     '<div class="wrap" style="padding:0 20px;flex:1">' +
       '<div class="card" style="margin-top:8px"><div class="card-title">Database not connected</div></div>' +
@@ -687,11 +708,12 @@ function viewMe() {
 }
 </script>
 <script>
-/* ---- owner ---- */
+/* ---- owner (بالعربي) ---- */
 const gradeName = id => (state.grades.find(x => x.id === id) || {}).title || id;
+
 function viewOwner(tab) {
-  document.body.dataset.grade = 'g1';
-  const head = topbar({ chip:'<span class="pill purple">Owner</span>', noAvatar:true });
+  document.body.dataset.grade = '';
+  const head = topbar({ chip:'<span class="pill purple">المدرس</span>', noAvatar:true });
   let body = '';
   if (tab === 'grades') body = ownerGrades();
   else if (tab === 'lessons') body = ownerLessons();
@@ -704,36 +726,37 @@ function viewOwner(tab) {
 function ownerOverview() {
   const rows = state.grades.map(g => {
     const n = state.students.filter(s => s.grade_id === g.id).length;
-    return '<div class="item" data-grade="' + (g.accent || 'g1') + '"><span class="dot ' + (g.accent || 'g1') + '"></span>' +
-      '<span class="body"><span class="t" dir="auto">' + esc(g.title) + '</span><span class="s">' + n + '</span></span>' +
-      '<span class="badge">' + state.videos.filter(v => (v.grade_ids||[]).includes(g.id)).length + '</span></div>';
+    const v = state.videos.filter(x => (x.grade_ids||[]).includes(g.id)).length;
+    return '<div class="item"><span class="dot ' + (g.accent || 'g1') + '"></span>' +
+      '<span class="body"><span class="t" dir="auto">' + esc(g.title) + '</span><span class="s">' + n + ' طالب · ' + v + ' فيديو</span></span>' +
+      '<button class="icon-btn" data-act="edit-grade" data-id="' + esc(g.id) + '" aria-label="تعديل">' + svg('pencil') + '</button></div>';
   }).join('');
   return '<div class="cols"><div>' +
     '<div class="sect" style="margin-top:4px"><div class="kpis">' +
-      '<div class="kpi"><b>' + state.students.length + '</b><span>Students</span></div>' +
-      '<div class="kpi"><b>' + state.videos.length + '</b><span>Videos</span></div>' +
-      '<div class="kpi"><b>' + state.lessons.length + '</b><span>Lessons</span></div>' +
-      '<div class="kpi"><b>' + state.grades.length + '</b><span>Grades</span></div>' +
+      '<div class="kpi"><b>' + state.students.length + '</b><span>طالب</span></div>' +
+      '<div class="kpi"><b>' + state.videos.length + '</b><span>فيديو</span></div>' +
+      '<div class="kpi"><b>' + state.lessons.length + '</b><span>حصة</span></div>' +
+      '<div class="kpi"><b>' + state.grades.length + '</b><span>صف</span></div>' +
     '</div></div>' +
-    '<div class="sect"><div class="sect-head"><h2>Grades</h2><a class="link" href="#/owner/grades">Edit</a></div>' +
+    '<div class="sect"><div class="sect-head"><h2>الصفوف</h2><a class="link" href="#/owner/grades">فتح</a></div>' +
       '<div class="list">' + rows + '</div></div>' +
     '</div><div>' +
-    '<div class="sect"><div class="sect-head"><h2>Playlist</h2><a class="link" href="#/owner/videos">Open</a></div>' +
+    '<div class="sect"><div class="sect-head"><h2>البلايليست</h2><a class="link" href="#/owner/videos">فتح</a></div>' +
       '<div class="card tight"><div class="mono" dir="ltr">' + esc(state.config?.playlist_url || '—') + '</div></div></div>' +
-    '<div class="sect"><div class="sect-head"><h2>Add</h2></div>' +
-      '<div class="row-flex"><a class="btn ghost sm grow" href="#/owner/students">' + svg('users') + 'Student</a>' +
-      '<a class="btn ghost sm grow" href="#/owner/lessons">' + svg('stack') + 'Lesson</a></div></div>' +
+    '<div class="sect"><div class="sect-head"><h2>إضافة</h2></div>' +
+      '<div class="row-flex"><a class="btn ghost sm grow" href="#/owner/students">' + svg('users') + 'طالب</a>' +
+      '<a class="btn ghost sm grow" href="#/owner/lessons">' + svg('stack') + 'حصة</a></div></div>' +
     '</div></div>';
 }
 function ownerGrades() {
-  return '<div class="sect" style="margin-top:4px"><div class="sect-head"><h2>Grades</h2></div>' +
+  return '<div class="sect" style="margin-top:4px"><div class="sect-head"><h2>الصفوف</h2></div>' +
     '<div class="stack">' + state.grades.map(g => '<form class="card stack" data-form="grade" data-id="' + esc(g.id) + '" data-grade="' + (g.accent||'g1') + '">' +
       '<div class="row-flex"><span class="dot ' + (g.accent||'g1') + '"></span>' +
-        '<span class="card-title" style="font-size:14px;letter-spacing:.14em;text-transform:uppercase">' + esc(g.id) + '</span>' +
-        '<span class="spacer"></span><span class="badge">' + state.students.filter(s => s.grade_id === g.id).length + '</span></div>' +
-      '<div class="field"><label>Title</label><input class="input" name="title" dir="auto" value="' + esc(g.title) + '" required></div>' +
-      '<div class="field"><label>Subtitle</label><input class="input" name="subtitle" dir="auto" value="' + esc(g.subtitle || '') + '"></div>' +
-      '<button class="btn primary sm" type="submit">Save</button>' +
+        '<span class="card-title" style="font-size:13px;letter-spacing:.16em;text-transform:uppercase">' + esc(g.id) + '</span>' +
+        '<span class="spacer"></span><span class="badge">' + state.students.filter(s => s.grade_id === g.id).length + ' طالب</span></div>' +
+      '<div class="field"><label>اسم الصف</label><input class="input" name="title" dir="auto" value="' + esc(g.title) + '" required></div>' +
+      '<div class="field"><label>السطر اللي تحته</label><input class="input" name="subtitle" dir="auto" value="' + esc(g.subtitle || '') + '"></div>' +
+      '<button class="btn primary sm" type="submit">حفظ</button>' +
     '</form>').join('') + '</div></div>';
 }
 function ownerLessons() {
@@ -742,35 +765,35 @@ function ownerLessons() {
   return '<div class="sect" style="margin-top:4px"><div class="tabs">' + state.grades.map(g =>
       '<button class="tab' + (sel === g.id ? ' active' : '') + '" data-act="grade-sel" data-id="' + esc(g.id) + '" dir="auto">' + esc(g.title) + '</button>').join('') + '</div></div>' +
     '<div class="sect"><form class="card stack" data-form="lesson" data-grade="' + esc(sel) + '">' +
-      '<div class="field"><label>Lesson title</label><input class="input" name="title" dir="auto" required></div>' +
-      '<div class="field"><label>Note</label><input class="input" name="note" dir="auto"></div>' +
-      '<button class="btn primary sm" type="submit">' + svg('plus') + 'Add</button></form></div>' +
+      '<div class="field"><label>عنوان الحصة</label><input class="input" name="title" dir="auto" required></div>' +
+      '<div class="field"><label>ملاحظة (اختياري)</label><input class="input" name="note" dir="auto"></div>' +
+      '<button class="btn primary sm" type="submit">' + svg('plus') + 'إضافة حصة</button></form></div>' +
     '<div class="sect"><div class="list">' + (list.length ? list.map((l, i) => '<div class="item">' +
       '<span class="idx">' + String(i + 1).padStart(2, '0') + '</span>' +
       '<span class="body"><span class="t" dir="auto">' + esc(l.title) + '</span>' +
-      '<span class="s">' + (function(){const c = state.videos.filter(v => v.lesson_id === l.id).length; return c + (c === 1 ? ' video' : ' videos')})() + '</span></span>' +
-      '<button class="icon-btn" data-act="edit-lesson" data-id="' + esc(l.id) + '" aria-label="Edit">' + svg('gear') + '</button>' +
-      '<button class="icon-btn" data-act="del-lesson" data-id="' + esc(l.id) + '" aria-label="Delete">' + svg('trash') + '</button>' +
-    '</div>').join('') : '<div class="item"><span class="body"><span class="s">—</span></span></div>') + '</div></div>';
+      '<span class="s">' + (function(){const c = state.videos.filter(v => v.lesson_id === l.id).length; return c + ' فيديو'})() + '</span></span>' +
+      '<button class="icon-btn" data-act="edit-lesson" data-id="' + esc(l.id) + '" aria-label="تعديل">' + svg('pencil') + '</button>' +
+      '<button class="icon-btn" data-act="del-lesson" data-id="' + esc(l.id) + '" aria-label="حذف">' + svg('trash') + '</button>' +
+    '</div>').join('') : '<div class="empty">مفيش حصص في الصف ده</div>') + '</div></div>';
 }
 function ownerVideos() {
   const gsel = state._vidGrade || 'all';
   const list = sortPos(state.videos).filter(v => gsel === 'all' || (v.grade_ids || []).includes(gsel));
   return '<div class="sect" style="margin-top:4px"><form class="card stack" data-form="playlist">' +
-      '<div class="field"><label>YouTube playlist (Unlisted)</label><input class="input" name="url" dir="ltr" placeholder="list=…" value="' + esc(state.config?.playlist_url || '') + '"></div>' +
-      '<div class="field"><label>Grades</label><div class="row-flex" style="flex-wrap:wrap">' +
+      '<div class="field"><label>لينك البلايليست (Unlisted)</label><input class="input" name="url" dir="ltr" placeholder="list=…" value="' + esc(state.config?.playlist_url || '') + '"></div>' +
+      '<div class="field"><label>تظهر لصفوف</label><div class="row-flex" style="flex-wrap:wrap">' +
         state.grades.map(g => '<button type="button" class="pill" data-act="pick-grade" data-id="' + esc(g.id) + '" aria-pressed="false" dir="auto">' + esc(g.title) + '</button>').join('') +
       '</div></div>' +
-      '<button class="btn primary sm" type="submit">' + svg('link') + 'Import</button>' +
+      '<button class="btn primary sm" type="submit">' + svg('link') + 'استيراد البلايليست</button>' +
     '</form></div>' +
     '<div class="sect"><form class="card stack" data-form="video">' +
-      '<div class="field"><label>Video link</label><input class="input" name="url" dir="ltr" placeholder="youtu.be/…" required></div>' +
-      '<div class="field"><label>Grades</label><div class="row-flex" style="flex-wrap:wrap">' +
+      '<div class="field"><label>أو ضيف فيديو واحد</label><input class="input" name="url" dir="ltr" placeholder="youtu.be/…" required></div>' +
+      '<div class="field"><label>تظهر لصفوف</label><div class="row-flex" style="flex-wrap:wrap">' +
         state.grades.map(g => '<button type="button" class="pill" data-act="pick-grade" data-id="' + esc(g.id) + '" aria-pressed="false" dir="auto">' + esc(g.title) + '</button>').join('') +
       '</div></div>' +
-      '<button class="btn ghost sm" type="submit">' + svg('plus') + 'Add</button></form></div>' +
+      '<button class="btn ghost sm" type="submit">' + svg('plus') + 'إضافة</button></form></div>' +
     '<div class="sect"><div class="tabs">' +
-      '<button class="tab' + (gsel === 'all' ? ' active' : '') + '" data-act="vid-filter" data-id="all">All</button>' +
+      '<button class="tab' + (gsel === 'all' ? ' active' : '') + '" data-act="vid-filter" data-id="all">الكل</button>' +
       state.grades.map(g => '<button class="tab' + (gsel === g.id ? ' active' : '') + '" data-act="vid-filter" data-id="' + esc(g.id) + '" dir="auto">' + esc(g.title) + '</button>').join('') +
     '</div></div>' +
     '<div class="sect"><div class="stack">' + (list.length ? list.map(v => {
@@ -783,43 +806,47 @@ function ownerVideos() {
               state.grades.map(g => '<button class="badge ' + ((v.grade_ids||[]).includes(g.id) ? g.accent : '') + '" data-act="vtoggle" data-id="' + esc(v.id) + '" data-grade="' + esc(g.id) + '" dir="auto" style="opacity:' + ((v.grade_ids||[]).includes(g.id) ? 1 : .45) + '">' + esc(g.title) + '</button>').join('') +
             '</div>' +
           '</div>' +
-          '<button class="icon-btn" data-act="del-video" data-id="' + esc(v.id) + '" aria-label="Delete">' + svg('trash') + '</button>' +
+          '<button class="icon-btn" data-act="del-video" data-id="' + esc(v.id) + '" aria-label="حذف">' + svg('trash') + '</button>' +
         '</div>' +
         (les.length ? '<select class="select" data-act="vlesson" data-id="' + esc(v.id) + '" style="margin-top:10px;padding:8px 11px;font-size:12px">' +
-          '<option value="">—</option>' +
+          '<option value="">— بدون حصة —</option>' +
           les.map(l => '<option value="' + esc(l.id) + '"' + (v.lesson_id === l.id ? ' selected' : '') + ' dir="auto">' + esc(l.title) + '</option>').join('') +
           '</select>' : '') +
       '</div>';
-    }).join('') : '<div class="empty">No videos</div>') + '</div></div>';
+    }).join('') : '<div class="empty">مفيش فيديوهات لسه</div>') + '</div></div>';
 }
 function ownerStudents() {
   const q = (state._q || '').toLowerCase();
   const list = state.students.filter(s => !q || (s.name||'').toLowerCase().includes(q) || (s.code||'').toLowerCase().includes(q));
   return '<div class="sect" style="margin-top:4px"><form class="card stack" data-form="student">' +
-      '<div class="field"><label>Name</label><input class="input" name="name" dir="auto" required></div>' +
-      '<div class="field"><label>Grade</label><select class="select" name="grade" dir="auto">' +
+      '<div class="field"><label>اسم الطالب</label><input class="input" name="name" dir="auto" required></div>' +
+      '<div class="field"><label>الصف</label><select class="select" name="grade" dir="auto">' +
         state.grades.map(g => '<option value="' + esc(g.id) + '">' + esc(g.title) + '</option>').join('') + '</select></div>' +
-      '<div class="row-flex"><div class="field grow"><label>Code</label><input class="input" name="code" dir="ltr" placeholder="auto" style="letter-spacing:.16em;text-transform:uppercase"></div>' +
-      '<div class="field grow"><label>Password</label><input class="input" name="pw" dir="ltr" minlength="6" required></div></div>' +
-      '<button class="btn primary sm" type="submit">' + svg('plus') + 'Create</button></form></div>' +
-    '<div class="sect"><div class="field"><input class="input" data-act="search" placeholder="Search" value="' + esc(state._q || '') + '"></div></div>' +
+      '<div class="row-flex"><div class="field grow"><label>الكود</label><input class="input" name="code" dir="ltr" placeholder="تلقائي" style="letter-spacing:.16em;text-transform:uppercase"></div>' +
+      '<div class="field grow"><label>الباسورد</label><input class="input" name="pw" dir="ltr" minlength="6" required></div></div>' +
+      '<div class="field"><label>موبايل الطالب</label><input class="input" name="phone" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx" required></div>' +
+      '<div class="field"><label>موبايل ولي الأمر (اختياري)</label><input class="input" name="guardian" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx"></div>' +
+      '<button class="btn primary sm" type="submit">' + svg('plus') + 'إنشاء الحساب</button></form></div>' +
+    '<div class="sect"><div class="field"><input class="input" data-act="search" placeholder="بحث بالاسم أو الكود" value="' + esc(state._q || '') + '"></div></div>' +
     '<div class="sect"><div class="stack">' + (list.length ? list.map(s => '<div class="card tight">' +
       '<div class="row-flex">' +
-        '<div class="avatar" style="background:' + (s.active === false ? 'var(--grey)' : 'var(--accent-d)') + '">' + esc(String(s.name||'?').charAt(0).toUpperCase()) + '</div>' +
+        '<div class="avatar" style="background:' + (s.active === false ? 'var(--grey)' : 'var(--primary)') + '">' + esc(String(s.name||'?').charAt(0).toUpperCase()) + '</div>' +
         '<div class="grow"><div style="font-size:13.5px;font-weight:500" dir="auto">' + esc(s.name) + '</div>' +
-          '<div class="card-sub" style="margin-top:1px"><span dir="auto">' + esc(gradeName(s.grade_id)) + '</span> · <span class="mono" dir="ltr">' + esc(s.code) + '</span></div></div>' +
-        '<button class="icon-btn" data-act="reset-pw" data-id="' + esc(s.id) + '" aria-label="Reset password">' + svg('key') + '</button>' +
-        '<button class="icon-btn" data-act="del-student" data-id="' + esc(s.id) + '" aria-label="Delete">' + svg('trash') + '</button>' +
-      '</div></div>').join('') : '<div class="empty">No students</div>') + '</div></div>';
+          '<div class="card-sub" style="margin-top:1px"><span dir="auto">' + esc(gradeName(s.grade_id)) + '</span> · <span class="mono" dir="ltr">' + esc(s.code) + '</span></div>' +
+          '<div class="card-sub mono" dir="ltr" style="margin-top:1px">' + esc(fmtPhone(s.phone)) + (s.guardian_phone ? ' · ' + esc(fmtPhone(s.guardian_phone)) : '') + '</div></div>' +
+        '<button class="icon-btn" data-act="share" data-id="' + esc(s.id) + '" aria-label="إرسال">' + svg('share') + '</button>' +
+        '<button class="icon-btn" data-act="edit-student" data-id="' + esc(s.id) + '" aria-label="تعديل">' + svg('pencil') + '</button>' +
+        '<button class="icon-btn" data-act="del-student" data-id="' + esc(s.id) + '" aria-label="حذف">' + svg('trash') + '</button>' +
+      '</div></div>').join('') : '<div class="empty">مفيش طلبة لسه</div>') + '</div></div>';
 }
 function ownerSettings() {
   return '<div class="sect" style="margin-top:4px"><form class="card stack" data-form="config">' +
-      '<div class="field"><label>Platform name</label><input class="input" name="platform_name" dir="auto" value="' + esc(state.config?.platform_name || 'The Super Genius In English') + '"></div>' +
-      '<div class="field"><label>Tagline</label><input class="input" name="tagline" dir="auto" value="' + esc(state.config?.tagline || '') + '"></div>' +
-      '<button class="btn primary sm" type="submit">Save</button></form></div>' +
+      '<div class="field"><label>اسم المنصة</label><input class="input" name="platform_name" dir="auto" value="' + esc(state.config?.platform_name || 'The Super Genius In English') + '"></div>' +
+      '<div class="field"><label>وصف قصير</label><input class="input" name="tagline" dir="auto" value="' + esc(state.config?.tagline || '') + '"></div>' +
+      '<button class="btn primary sm" type="submit">حفظ</button></form></div>' +
     '<div class="sect stack">' +
-      '<button class="btn ghost block" data-act="install">' + svg('plus') + 'Add to home screen</button>' +
-      '<button class="btn danger block" data-act="signout">' + svg('out') + 'Sign out</button>' +
+      '<button class="btn ghost block" data-act="install">' + svg('plus') + 'تثبيت على الشاشة</button>' +
+      '<button class="btn danger block" data-act="signout">' + svg('out') + 'تسجيل الخروج</button>' +
     '</div>';
 }
 
@@ -905,14 +932,14 @@ document.addEventListener('click', async e => {
   }
   if (act === 'copy') {
     const txt = t.dataset.text || '';
-    try { await navigator.clipboard.writeText(txt); toast('Copied'); }
+    try { await navigator.clipboard.writeText(txt); toast('تم النسخ'); }
     catch (err) { openModal('<div class="card-title">Copy</div><div class="mono" style="margin-top:10px">' + esc(txt) + '</div><button class="btn primary block" style="margin-top:14px" data-act="close-modal">OK</button>'); }
     return;
   }
   if (act === 'install') {
     if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt = null; return; }
-    openModal('<div class="card-title">Add to home screen</div><div class="card-sub" style="margin-top:8px">Android Chrome: menu ⋮ → Add to Home screen.<br>iPhone Safari: Share → Add to Home Screen.</div>' +
-      '<button class="btn primary block" style="margin-top:14px" data-act="close-modal">OK</button>');
+    openModal('<div class="card-title">تثبيت على الشاشة</div><div class="card-sub" style="margin-top:8px;text-align:center">كروم: ⋮ ← Add to Home screen<br>آيفون سفاري: Share ← Add to Home Screen</div>' +
+      '<button class="btn primary block" style="margin-top:14px" data-act="close-modal">تم</button>');
     return;
   }
   if (act === 'signout') { await api.signOut(); go('/'); return; }
@@ -924,44 +951,99 @@ document.addEventListener('click', async e => {
     return;
   }
   if (act === 'del-video') {
-    if (!confirm('Delete this video?')) return;
-    try { await api.deleteVideo(t.dataset.id); toast('Deleted'); render(); } catch (err) { toast(err.message, true); }
+    if (!confirm('تحذف الفيديو ده؟')) return;
+    try { await api.deleteVideo(t.dataset.id); toast('تم الحذف'); render(); } catch (err) { toast(err.message, true); }
     return;
   }
   if (act === 'del-lesson') {
-    if (!confirm('Delete this lesson?')) return;
-    try { await api.deleteLesson(t.dataset.id); toast('Deleted'); render(); } catch (err) { toast(err.message, true); }
+    if (!confirm('تحذف الحصة دي؟')) return;
+    try { await api.deleteLesson(t.dataset.id); toast('تم الحذف'); render(); } catch (err) { toast(err.message, true); }
     return;
   }
-  if (act === 'reset-pw') {
-    const st = state.students.find(x => x.id === t.dataset.id); if (!st) return;
-    openModal('<div class="card-title">New password</div>' +
-      '<div class="card-sub" style="margin-top:4px" dir="auto">' + esc(st.name) + ' · ' + esc(st.code) + '</div>' +
-      '<div class="field" style="margin-top:12px"><label>Password</label><input class="input" id="rp-pw" dir="ltr" minlength="6"></div>' +
-      '<div class="row-flex" style="margin-top:16px"><button class="btn ghost grow" data-act="close-modal">Cancel</button>' +
-      '<button class="btn primary grow" data-act="do-reset" data-id="' + esc(st.id) + '" data-code="' + esc(st.code) + '">Save</button></div>');
+  if (act === 'edit-grade') {
+    const g = state.grades.find(x => x.id === t.dataset.id); if (!g) return;
+    openModal('<div class="card-title">اسم الصف</div>' +
+      '<div class="field" style="margin-top:12px"><label>الاسم</label><input class="input" id="gr-t" dir="auto" value="' + esc(g.title) + '"></div>' +
+      '<div class="field" style="margin-top:10px"><label>السطر اللي تحته</label><input class="input" id="gr-s" dir="auto" value="' + esc(g.subtitle || '') + '"></div>' +
+      '<div class="row-flex" style="margin-top:16px"><button class="btn ghost grow" data-act="close-modal">إلغاء</button>' +
+      '<button class="btn primary grow" data-act="save-grade" data-id="' + esc(g.id) + '">حفظ</button></div>');
     return;
   }
-  if (act === 'do-reset') {
-    const pw = ($('#rp-pw') || {}).value || '';
-    if (pw.length < 6) { toast('Password: at least 6 characters', true); return; }
-    const st = state.students.find(x => x.id === t.dataset.id);
-    const code = t.dataset.code;
+  if (act === 'save-grade') {
+    const title = (($('#gr-t') || {}).value || '').trim();
+    if (!title) { toast('الاسم مطلوب', true); return; }
     busyBtn(t, true);
     try {
-      await api.resetPassword(t.dataset.id, code, pw);
-      openModal('<div class="card-title">Password changed</div>' +
+      await api.saveGrade({ id:t.dataset.id, title, subtitle: (($('#gr-s') || {}).value || '').trim() });
+      closeModal(); toast('تم الحفظ'); render();
+    } catch (err) { busyBtn(t, false); toast(err.message, true); }
+    return;
+  }
+  if (act === 'share') {
+    const st = state.students.find(x => x.id === t.dataset.id); if (!st) return;
+    busyBtn(t, true);
+    try {
+      const cred = await api.credentials(st.id);
+      const txt = 'كود الطالب: ' + (cred.code || st.code) + '\nالباسورد: ' + (cred.password || '');
+      const digits = String(st.phone || '').replace(/[^0-9]/g, '');
+      const enc = encodeURIComponent(txt);
+      openModal('<div class="card-title">بيانات ' + esc(st.name) + '</div>' +
+        '<div class="mono" style="margin-top:12px;white-space:pre-line;color:var(--ink)" dir="rtl">' + esc(txt) + '</div>' +
+        '<div class="stack" style="margin-top:16px">' +
+          (digits
+            ? '<a class="btn primary block" href="https://wa.me/' + digits + '?text=' + enc + '" target="_blank" rel="noopener">واتساب</a>' +
+              '<a class="btn ghost block" href="sms:+' + digits + '?body=' + enc + '">رسالة SMS</a>'
+            : '<div class="err">مفيش رقم موبايل للطالب ده</div>') +
+          '<button class="btn ghost block" data-act="copy" data-text="' + esc(txt) + '">نسخ البيانات</button>' +
+          '<button class="btn ghost block" data-act="close-modal">إغلاق</button>' +
+        '</div>');
+    } catch (err) { toast(err.message, true); }
+    busyBtn(t, false);
+    return;
+  }
+  if (act === 'edit-student') {
+    const st = state.students.find(x => x.id === t.dataset.id); if (!st) return;
+    openModal('<div class="card-title">تعديل الطالب</div>' +
+      '<div class="field" style="margin-top:12px"><label>الاسم</label><input class="input" id="es-n" dir="auto" value="' + esc(st.name) + '"></div>' +
+      '<div class="field" style="margin-top:10px"><label>الصف</label><select class="select" id="es-g" dir="auto">' +
+        state.grades.map(g => '<option value="' + esc(g.id) + '"' + (st.grade_id === g.id ? ' selected' : '') + '>' + esc(g.title) + '</option>').join('') + '</select></div>' +
+      '<div class="field" style="margin-top:10px"><label>الكود</label><input class="input" id="es-c" dir="ltr" value="' + esc(st.code) + '" style="letter-spacing:.16em;text-transform:uppercase"></div>' +
+      '<div class="field" style="margin-top:10px"><label>باسورد جديد (سيبه فاضي لو مش هتغيّره)</label><input class="input" id="es-p" dir="ltr"></div>' +
+      '<div class="field" style="margin-top:10px"><label>موبايل الطالب</label><input class="input" id="es-ph" dir="ltr" inputmode="tel" value="' + esc(fmtPhone(st.phone)) + '"></div>' +
+      '<div class="field" style="margin-top:10px"><label>موبايل ولي الأمر</label><input class="input" id="es-gp" dir="ltr" inputmode="tel" value="' + esc(fmtPhone(st.guardian_phone)) + '"></div>' +
+      '<div class="row-flex" style="margin-top:16px"><button class="btn ghost grow" data-act="close-modal">إلغاء</button>' +
+      '<button class="btn primary grow" data-act="save-student" data-id="' + esc(st.id) + '">حفظ</button></div>');
+    return;
+  }
+  if (act === 'save-student') {
+    const name = (($('#es-n') || {}).value || '').trim();
+    const grade = ($('#es-g') || {}).value || '';
+    const code = (($('#es-c') || {}).value || '').toUpperCase().trim();
+    const pw = ($('#es-p') || {}).value || '';
+    const phone = egPhone(($('#es-ph') || {}).value || '');
+    const guardian = egPhone(($('#es-gp') || {}).value || '');
+    if (!name) { toast('الاسم مطلوب', true); return; }
+    if (!/^[A-Z0-9]{4,10}$/.test(code)) { toast('الكود من ٤ لـ ١٠ حروف أو أرقام', true); return; }
+    if (pw && pw.length < 6) { toast('الباسورد ٦ حروف على الأقل', true); return; }
+    if (!phone) { toast('رقم موبايل الطالب مش صحيح', true); return; }
+    if ((($('#es-gp') || {}).value || '').trim() && !guardian) { toast('رقم ولي الأمر مش صحيح', true); return; }
+    busyBtn(t, true);
+    try {
+      await api.updateStudent(t.dataset.id, name, grade, code, pw, phone, guardian);
+      closeModal();
+      if (pw) openModal('<div class="card-title">تم الحفظ</div>' +
         '<div class="code-box" style="margin-top:14px"><b>' + esc(code) + '</b></div>' +
-        '<div class="card-sub" style="margin-top:10px;text-align:center">Password: <b>' + esc(pw) + '</b></div>' +
-        '<div class="row-flex" style="margin-top:14px"><button class="btn ghost grow" data-act="copy" data-text="' + esc(code + ' / ' + pw) + '">Copy</button>' +
-        '<button class="btn primary grow" data-act="close-modal">OK</button></div>');
+        '<div class="card-sub" style="margin-top:10px;text-align:center">الباسورد الجديد: <b>' + esc(pw) + '</b></div>' +
+        '<div class="row-flex" style="margin-top:14px"><button class="btn ghost grow" data-act="copy" data-text="' + esc(code + ' / ' + pw) + '">نسخ</button>' +
+        '<button class="btn primary grow" data-act="close-modal">تم</button></div>');
+      else toast('تم الحفظ');
       render();
     } catch (err) { busyBtn(t, false); toast(err.message, true); }
     return;
   }
   if (act === 'del-student') {
-    if (!confirm('Delete this student?')) return;
-    try { await api.deleteStudent(t.dataset.id); toast('Deleted'); render(); } catch (err) { toast(err.message, true); }
+    if (!confirm('تحذف حساب الطالب ده؟')) return;
+    try { await api.deleteStudent(t.dataset.id); toast('تم الحذف'); render(); } catch (err) { toast(err.message, true); }
     return;
   }
   if (act === 'edit-lesson') {
@@ -975,7 +1057,7 @@ document.addEventListener('click', async e => {
   }
   if (act === 'save-lesson') {
     const title = $('#le-t').value.trim(), note = $('#le-n').value.trim();
-    if (!title) { toast('Title is required', true); return; }
+    if (!title) { toast('العنوان مطلوب', true); return; }
     try { await api.saveLesson({ id:t.dataset.id, title, note }); closeModal(); toast('Saved'); render(); }
     catch (err) { toast(err.message, true); }
     return;
@@ -1016,35 +1098,35 @@ document.addEventListener('submit', async e => {
     if (kind === 'grade') {
       busyBtn(btn, true);
       await api.saveGrade({ id:form.dataset.id, title:val('title'), subtitle:val('subtitle') });
-      toast('Saved'); render(); busyBtn(btn, false); return;
+      toast('تم الحفظ'); render(); busyBtn(btn, false); return;
     }
     if (kind === 'lesson') {
       busyBtn(btn, true);
       const grade = form.dataset.grade;
       const count = state.lessons.filter(l => l.grade_id === grade).length;
       await api.saveLesson({ grade_id:grade, title:val('title'), note:val('note'), position:count + 1 });
-      toast('Added'); render(); busyBtn(btn, false); return;
+      toast('تمت الإضافة'); render(); busyBtn(btn, false); return;
     }
     if (kind === 'video') {
       const id = ytId(val('url'));
       const grades = pickedGrades(form);
-      if (!id) throw new Error('Not a YouTube link');
-      if (!grades.length) throw new Error('Pick a grade');
+      if (!id) throw new Error('لينك يوتيوب مش صحيح');
+      if (!grades.length) throw new Error('اختار صف واحد على الأقل');
       busyBtn(btn, true);
       const title = (await ytTitle(id)) || 'Video ' + id;
       await api.addVideos([{ youtube_id:id, title, grade_ids:grades, position:state.videos.length + 1 }]);
-      toast('Added'); render(); busyBtn(btn, false); return;
+      toast('تمت الإضافة'); render(); busyBtn(btn, false); return;
     }
     if (kind === 'playlist') {
       const url = val('url');
       const pid = listId(url);
       const grades = pickedGrades(form);
-      if (!pid) throw new Error('Paste the full playlist link');
-      if (!grades.length) throw new Error('Pick a grade');
+      if (!pid) throw new Error('الزق لينك البلايليست كامل');
+      if (!grades.length) throw new Error('اختار صف واحد على الأقل');
       busyBtn(btn, true);
       await api.saveConfig({ playlist_url:url, playlist_id:pid });
       const ids = await readPlaylist(pid);
-      if (!ids.length) throw new Error('YouTube returned no videos. Check the playlist is Unlisted, or add videos one by one.');
+      if (!ids.length) throw new Error('يوتيوب مرجعش فيديوهات. اتأكد إن البلايليست Unlisted، أو ضيف الفيديوهات واحدة واحدة.');
       const take = ids.slice(0, 150), titles = [];
       for (let i = 0; i < take.length; i += 6) {
         const got = await Promise.all(take.slice(i, i + 6).map(ytTitle));
@@ -1052,22 +1134,26 @@ document.addEventListener('submit', async e => {
       }
       const base = state.videos.length;
       await api.addVideos(take.map((id, i) => ({ youtube_id:id, title:titles[i], grade_ids:grades, position:base + i + 1 })));
-      toast('Imported ' + take.length); render(); busyBtn(btn, false); return;
+      toast('تم استيراد ' + take.length + ' فيديو'); render(); busyBtn(btn, false); return;
     }
     if (kind === 'student') {
       const name = val('name'), grade = val('grade'), pw = (fd.get('pw') || '').toString();
       const typed = val('code').toUpperCase();
       const code = typed || code6();
-      if (!name) throw new Error('Name is required');
-      if (!/^[A-Z0-9]{4,10}$/.test(code)) throw new Error('Code: 4-10 letters or numbers');
-      if (pw.length < 6) throw new Error('Password: at least 6 characters');
+      const phone = egPhone(val('phone'));
+      const guardian = egPhone(val('guardian'));
+      if (!name) throw new Error('الاسم مطلوب');
+      if (!/^[A-Z0-9]{4,10}$/.test(code)) throw new Error('الكود من ٤ لـ ١٠ حروف أو أرقام');
+      if (pw.length < 6) throw new Error('الباسورد ٦ حروف على الأقل');
+      if (!phone) throw new Error('رقم موبايل الطالب مش صحيح (01xxxxxxxxx)');
+      if (val('guardian') && !guardian) throw new Error('رقم ولي الأمر مش صحيح (01xxxxxxxxx)');
       busyBtn(btn, true);
-      const made = await api.createStudent(name, grade, code, pw);
-      openModal('<div class="card-title">Account created</div>' +
+      const made = await api.createStudent(name, grade, code, pw, phone, guardian);
+      openModal('<div class="card-title">تم إنشاء الحساب</div>' +
         '<div class="code-box" style="margin-top:14px"><b>' + esc(made.code) + '</b></div>' +
-        '<div class="card-sub" style="margin-top:10px;text-align:center">Password: <b>' + esc(made.password) + '</b></div>' +
-        '<div class="row-flex" style="margin-top:14px"><button class="btn ghost grow" data-act="copy" data-text="' + esc(made.code + ' / ' + made.password) + '">Copy</button>' +
-        '<button class="btn primary grow" data-act="close-modal">OK</button></div>');
+        '<div class="card-sub" style="margin-top:10px;text-align:center">الباسورد: <b>' + esc(made.password) + '</b></div>' +
+        '<div class="row-flex" style="margin-top:14px"><button class="btn ghost grow" data-act="copy" data-text="' + esc(made.code + ' / ' + made.password) + '">نسخ</button>' +
+        '<button class="btn primary grow" data-act="close-modal">تم</button></div>');
       render(); busyBtn(btn, false); return;
     }
     if (kind === 'config') {

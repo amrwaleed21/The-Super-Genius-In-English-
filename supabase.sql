@@ -2,9 +2,10 @@
 --  The Super Genius In English · Mr. Hatim Abdelaziz
 --  Paste this whole file into Supabase -> SQL Editor -> New query -> Run.
 --
---  ORDER: first create the teacher's user in
---  Authentication -> Users -> Add user, THEN run this file.
---  The first user in the project becomes the owner.
+--  The owner is the account with the email set on the OWNERS line
+--  below. Create it in Authentication -> Users -> Add user, with
+--  Auto Confirm on. Either order works: run this file before or
+--  after you create that user.
 -- ============================================================
 
 create extension if not exists pgcrypto;
@@ -179,13 +180,10 @@ grant execute on function public.my_grade() to authenticated;
 grant execute on function public.reset_student_login(uuid) to authenticated;
 
 -- ============================================================
---  OWNERS · the first user in Authentication -> Users is the owner.
+--  OWNERS · the teacher's email is the owner of this platform.
 -- ============================================================
 insert into public.owners (email)
-select lower(u.email) from auth.users u
- where u.email is not null
- order by u.created_at asc
- limit 1
+values (lower('hatim@gmail.com'))
 on conflict (email) do nothing;
 
 insert into public.admins (user_id, email)
