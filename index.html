@@ -719,6 +719,7 @@ function viewOwner(tab) {
   else if (tab === 'lessons') body = ownerLessons();
   else if (tab === 'videos') body = ownerVideos();
   else if (tab === 'students') body = ownerStudents();
+  else if (tab === 'send') body = viewSendCodes();
   else if (tab === 'me') body = ownerSettings();
   else body = ownerOverview();
   return head + '<div class="wrap pad pad-b">' + body + '</div>' + navBar('/owner' + (tab === 'overview' ? '' : '/' + tab), 'owner');
@@ -815,9 +816,27 @@ function ownerVideos() {
       '</div>';
     }).join('') : '<div class="empty">مفيش فيديوهات لسه</div>') + '</div></div>';
 }
+/* arabic-aware match: same letters typed either way (ا/أ/إ/آ, ى/ي, ة/ه, ؤ/و, ئ/ي),
+   diacritics and tatweel ignored */
+const arNorm = v => String(v == null ? '' : v)
+  .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
+  .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ئ/g, 'ي').replace(/ؤ/g, 'و').replace(/ة/g, 'ه')
+  .replace(/\s+/g, ' ').trim().toLowerCase();
+const arColl = new Intl.Collator('ar', { numeric: true, sensitivity: 'base' });
+
 function ownerStudents() {
-  const q = (state._q || '').toLowerCase();
-  const list = state.students.filter(s => !q || (s.name||'').toLowerCase().includes(q) || (s.code||'').toLowerCase().includes(q));
+  const q = arNorm(state._q);
+  const qd = q.replace(/[^0-9]/g, '');
+  const list = state.students
+    .filter(s => {
+      if (!q) return true;
+      if (arNorm(s.name).includes(q)) return true;
+      if (arNorm(s.code).includes(q)) return true;
+      if (qd && String(s.phone || '').replace(/[^0-9]/g, '').includes(qd)) return true;
+      return false;
+    })
+    .slice()
+    .sort((a, b) => arColl.compare(String(a.name || ''), String(b.name || '')));
   return '<div class="sect" style="margin-top:4px"><form class="card stack" data-form="student">' +
       '<div class="field"><label>اسم الطالب</label><input class="input" name="name" dir="auto" required></div>' +
       '<div class="field"><label>الصف</label><select class="select" name="grade" dir="auto">' +
@@ -827,18 +846,99 @@ function ownerStudents() {
       '<div class="field"><label>موبايل الطالب</label><input class="input" name="phone" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx" required></div>' +
       '<div class="field"><label>موبايل ولي الأمر (اختياري)</label><input class="input" name="guardian" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx"></div>' +
       '<button class="btn primary sm" type="submit">' + svg('plus') + 'إنشاء الحساب</button></form></div>' +
-    '<div class="sect"><div class="field"><input class="input" data-act="search" placeholder="بحث بالاسم أو الكود" value="' + esc(state._q || '') + '"></div></div>' +
+    '<div class="sect"><button class="btn primary block" data-act="go" data-to="/owner/send">إرسال الأكواد للطلبة</button></div>' +
+    '<div class="sect"><div class="field"><input class="input" data-act="search" placeholder="بحث بالاسم أو الكود أو الموبايل" value="' + esc(state._q || '') + '"></div></div>' +
     '<div class="sect"><div class="stack">' + (list.length ? list.map(s => '<div class="card tight">' +
       '<div class="row-flex">' +
         '<div class="avatar" style="background:' + (s.active === false ? 'var(--grey)' : 'var(--primary)') + '">' + esc(String(s.name||'?').charAt(0).toUpperCase()) + '</div>' +
         '<div class="grow"><div style="font-size:13.5px;font-weight:500" dir="auto">' + esc(s.name) + '</div>' +
           '<div class="card-sub" style="margin-top:1px"><span dir="auto">' + esc(gradeName(s.grade_id)) + '</span> · <span class="mono" dir="ltr">' + esc(s.code) + '</span></div>' +
-          '<div class="card-sub mono" dir="ltr" style="margin-top:1px">' + esc(fmtPhone(s.phone)) + (s.guardian_phone ? ' · ' + esc(fmtPhone(s.guardian_phone)) : '') + '</div></div>' +
+          '<div class="card-sub mono" dir="ltr" style="margin-top:1px">' + esc(fmtPhone(s.phone)) + (s.guardian_phone ? ' · ' + esc(fmtPhone(s.guardian_phone)) : '') + '</div>' +
+          (sentMap()[s.id] ? '<div style="margin-top:4px"><span class="badge on">تم الإرسال</span></div>' : '') + '</div>' +
         '<button class="icon-btn" data-act="share" data-id="' + esc(s.id) + '" aria-label="إرسال">' + svg('share') + '</button>' +
         '<button class="icon-btn" data-act="edit-student" data-id="' + esc(s.id) + '" aria-label="تعديل">' + svg('pencil') + '</button>' +
         '<button class="icon-btn" data-act="del-student" data-id="' + esc(s.id) + '" aria-label="حذف">' + svg('trash') + '</button>' +
       '</div></div>').join('') : '<div class="empty">مفيش طلبة لسه</div>') + '</div></div>';
 }
+/* ---- bulk send queue ---- */
+function sentMap() { try { return JSON.parse(localStorage.getItem('sg.sent.v1') || '{}'); } catch(e) { return {}; } }
+function markSent(id) { const m = sentMap(); m[id] = new Date().toISOString(); try { localStorage.setItem('sg.sent.v1', JSON.stringify(m)); } catch(e){} }
+function unmarkSent(id) { const m = sentMap(); delete m[id]; try { localStorage.setItem('sg.sent.v1', JSON.stringify(m)); } catch(e){} }
+const sendText = s => 'الاسم: ' + (s.name || '') + '\nالكود: ' + (s.code || '');
+const waUrl = (phone, text) => 'https://wa.me/' + String(phone || '').replace(/[^0-9]/g, '') + '?text=' + encodeURIComponent(text);
+const smsUrl = (phone, text) => 'sms:+' + String(phone || '').replace(/[^0-9]/g, '') + '?body=' + encodeURIComponent(text);
+
+function viewSendCodes() {
+  const m = sentMap();
+  const gsel = state._sendGrade || 'all';
+  const pool = state.students.filter(s => s.phone && (gsel === 'all' || s.grade_id === gsel));
+  if (!state._skipped) state._skipped = new Set();
+  const unsent = pool.filter(s => !m[s.id]);
+  const next = unsent.find(s => !state._skipped.has(s.id));
+  const left = unsent;
+  const done = pool.length - unsent.length;
+  const pct = pool.length ? Math.round(done / pool.length * 100) : 0;
+  const noPhone = state.students.filter(s => !s.phone && (gsel === 'all' || s.grade_id === gsel)).length;
+
+  const head = '<div class="row-flex" style="margin-bottom:14px">' +
+    '<button class="icon-btn" data-act="go" data-to="/owner/students" aria-label="رجوع">' + svg('back') + '</button>' +
+    '<div class="grow"><div class="card-title" style="font-size:19px">إرسال الأكواد</div>' +
+    '<div class="card-sub">واحد ورا التاني، والتطبيق فاكر انت وقفت فين</div></div></div>';
+
+  const filter = '<div class="tabs" style="margin-bottom:14px">' +
+    '<button class="tab' + (gsel === 'all' ? ' active' : '') + '" data-act="send-filter" data-id="all">الكل</button>' +
+    state.grades.map(g => '<button class="tab' + (gsel === g.id ? ' active' : '') + '" data-act="send-filter" data-id="' + esc(g.id) + '" dir="auto">' + esc(g.title) + '</button>').join('') +
+    '</div>';
+
+  const bar = '<div class="progress" style="margin-bottom:18px"><div class="bar"><i style="width:' + pct + '%"></i></div>' +
+    '<div class="lbl"><span><b>' + done + '</b> تم</span><span>' + left.length + ' باقي</span></div></div>';
+
+  if (!pool.length) {
+    return head + filter + '<div class="empty">مفيش طلبة برقم موبايل في الاختيار ده</div>';
+  }
+
+  if (!next && unsent.length) {
+    return head + filter + bar +
+      '<div class="card" style="text-align:center">' +
+        '<div class="card-title">باقي ' + unsent.length + ' متخطين</div>' +
+        '<div class="card-sub" style="margin-top:6px">مفيش حد جديد في الاختيار ده</div>' +
+        '<button class="btn primary sm" style="margin-top:14px" data-act="send-unskip">رجّع المتخطين</button>' +
+      '</div>';
+  }
+
+  if (!next) {
+    return head + filter + bar +
+      '<div class="card" style="text-align:center">' +
+        '<div class="card-title">خلصت كل الطلبة</div>' +
+        '<div class="card-sub" style="margin-top:6px">' + done + ' طالب اتبعتلهم الكود</div>' +
+        '<button class="btn ghost sm" style="margin-top:14px" data-act="send-reset">ابدأ من الأول</button>' +
+      '</div>';
+  }
+
+  const txt = sendText(next);
+  return head + filter + bar +
+    '<div class="card">' +
+      '<div class="eyebrow">التالي</div>' +
+      '<div class="card-title" style="font-size:20px;margin-top:6px" dir="auto">' + esc(next.name) + '</div>' +
+      '<div class="card-sub" dir="auto">' + esc(gradeName(next.grade_id)) + '</div>' +
+      '<div class="rule"></div>' +
+      '<div class="row-flex" style="justify-content:space-between">' +
+        '<span class="card-sub mono" dir="ltr">' + esc(fmtPhone(next.phone)) + '</span>' +
+        '<span class="badge">' + esc(next.code) + '</span>' +
+      '</div>' +
+      '<div class="stack" style="margin-top:16px">' +
+        '<a class="btn primary block" href="' + esc(waUrl(next.phone, txt)) + '" target="_blank" rel="noopener" data-act="send-wa" data-id="' + esc(next.id) + '">إرسال على واتساب</a>' +
+        '<a class="btn ghost block" href="' + esc(smsUrl(next.phone, txt)) + '" data-act="send-sms" data-id="' + esc(next.id) + '">إرسال SMS</a>' +
+        '<div class="row-flex">' +
+          '<button class="btn ghost sm grow" data-act="copy" data-text="' + esc(txt) + '">نسخ</button>' +
+          '<button class="btn ghost sm grow" data-act="send-skip" data-id="' + esc(next.id) + '">تخطي</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+    (done ? '<div class="sect"><button class="btn ghost sm" data-act="send-undo">تراجع عن آخر واحد</button></div>' : '') +
+    (noPhone ? '<div class="sect"><div class="hint">' + noPhone + ' طالب من غير رقم موبايل</div></div>' : '');
+}
+
 function ownerSettings() {
   return '<div class="sect" style="margin-top:4px"><form class="card stack" data-form="config">' +
       '<div class="field"><label>اسم المنصة</label><input class="input" name="platform_name" dir="auto" value="' + esc(state.config?.platform_name || 'The Super Genius In English') + '"></div>' +
@@ -999,6 +1099,32 @@ document.addEventListener('click', async e => {
         '</div>');
     } catch (err) { toast(err.message, true); }
     busyBtn(t, false);
+    return;
+  }
+  if (act === 'send-filter') { state._sendGrade = t.dataset.id; render(); return; }
+  if (act === 'send-skip') {
+    if (!state._skipped) state._skipped = new Set();
+    state._skipped.add(t.dataset.id);
+    render(); return;
+  }
+  if (act === 'send-unskip') { state._skipped = new Set(); render(); return; }
+  if (act === 'send-undo') {
+    const m = sentMap();
+    const ids = Object.keys(m);
+    if (ids.length) { delete m[ids[ids.length - 1]]; try { localStorage.setItem('sg.sent.v1', JSON.stringify(m)); } catch(e){} }
+    render(); return;
+  }
+  if (act === 'send-reset') {
+    const gsel = state._sendGrade || 'all';
+    const m = sentMap();
+    state.students.filter(s => s.phone && (gsel === 'all' || s.grade_id === gsel)).forEach(s => { delete m[s.id]; });
+    try { localStorage.setItem('sg.sent.v1', JSON.stringify(m)); } catch(e){}
+    render(); return;
+  }
+  if (act === 'send-wa' || act === 'send-sms') {
+    const st = state.students.find(x => x.id === t.dataset.id); if (!st) return;
+    markSent(st.id);
+    setTimeout(() => render(), 700);
     return;
   }
   if (act === 'edit-student') {
